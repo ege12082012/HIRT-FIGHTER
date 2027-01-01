@@ -1,6 +1,6 @@
 # HIRT-FIGHTER
 
-# Hırt Avcısı 3D
+# Hırt FIGHTER 3D
 
 Unity ile geliştirilen 3D bir dövüş oyunu. Hırtlarla kapış, para kazan, güçlen.
 
