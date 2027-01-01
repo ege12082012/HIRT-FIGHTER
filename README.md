@@ -1,4 +1,4 @@
-# HIRT-FIGHTER
+# HIRT-FIGHTER BETA
 
 # Hırt FIGHTER 3D
 
@@ -16,6 +16,3 @@ Geliştirme aşamasında.
 1. Releases bölümünden ZIP'i indir.
 2. Tamamını bir klasöre çıkar.
 3. `HirtAvcisi3D.exe` dosyasını çalıştır.
-
-## Geliştirmek için
-Projeyi indir ve Unity Hub'dan Unity 6 ile aç.
