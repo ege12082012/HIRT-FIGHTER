@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace HirtAvcisi
 {
@@ -101,8 +101,8 @@ namespace HirtAvcisi
 
         private void HandleMouseLook()
         {
-            float mx = Input.GetAxis("Mouse X") * mouseSensitivity;
-            float my = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            float mx = TouchControls.Active ? TouchControls.Look.x : Input.GetAxis("Mouse X") * mouseSensitivity;
+            float my = TouchControls.Active ? TouchControls.Look.y : Input.GetAxis("Mouse Y") * mouseSensitivity;
 
             transform.Rotate(Vector3.up * mx);
             pitch = Mathf.Clamp(pitch - my, -75f, 75f);
@@ -122,13 +122,13 @@ namespace HirtAvcisi
 
         private void HandleMovement()
         {
-            float h = Input.GetAxisRaw("Horizontal");
-            float v = Input.GetAxisRaw("Vertical");
+            float h = TouchControls.Active ? TouchControls.Move.x : Input.GetAxisRaw("Horizontal");
+            float v = TouchControls.Active ? TouchControls.Move.y : Input.GetAxisRaw("Vertical");
             Vector3 move = transform.right * h + transform.forward * v;
             move.y = 0f;
             if (move.sqrMagnitude > 1f) move.Normalize();
 
-            if (Input.GetKeyDown(KeyCode.LeftShift) && dashCooldownTimer <= 0f)
+            if ((Input.GetKeyDown(KeyCode.LeftShift) || TouchControls.Dash) && dashCooldownTimer <= 0f)
             {
                 dashDir = move.sqrMagnitude > 0.01f ? move : transform.forward;
                 dashDurationTimer = 0.18f;
@@ -136,7 +136,7 @@ namespace HirtAvcisi
                 invulnTimer = Mathf.Max(invulnTimer, 0.25f);
             }
 
-            if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
+            if ((Input.GetKeyDown(KeyCode.Space) || TouchControls.Jump) && isGrounded)
             {
                 verticalVelocity = 7.5f;
                 isGrounded = false;
@@ -179,7 +179,7 @@ namespace HirtAvcisi
         private void HandleSkills()
         {
             // Q: 360° Testere Fırtınası
-            if (Input.GetKeyDown(KeyCode.Q) && SpinTimer <= 0f)
+            if ((Input.GetKeyDown(KeyCode.Q) || TouchControls.Spin) && SpinTimer <= 0f)
             {
                 SpinTimer = SpinCooldown;
                 spinAnimTimer = 0.55f;
@@ -216,7 +216,7 @@ namespace HirtAvcisi
             }
 
             // E: Delirmiş Mod
-            if (Input.GetKeyDown(KeyCode.E) && BerserkCooldownTimer <= 0f)
+            if ((Input.GetKeyDown(KeyCode.E) || TouchControls.Berserk) && BerserkCooldownTimer <= 0f)
             {
                 BerserkCooldownTimer = BerserkCooldown;
                 BerserkActiveTimer = 6.0f;
@@ -228,7 +228,7 @@ namespace HirtAvcisi
             }
 
             // C: Yardımcı Hırt Savar Çağır
-            if (Input.GetKeyDown(KeyCode.C) && SummonTimer <= 0f)
+            if ((Input.GetKeyDown(KeyCode.C) || TouchControls.Summon) && SummonTimer <= 0f)
             {
                 SummonTimer = SummonCooldown;
                 if (allyPrefab != null)
@@ -249,7 +249,7 @@ namespace HirtAvcisi
         {
             if (attackTimer > 0f) attackTimer -= Time.deltaTime;
 
-            bool attacking = Input.GetMouseButton(0);
+            bool attacking = TouchControls.Active ? TouchControls.Attack : Input.GetMouseButton(0);
             if (!attacking || attackTimer > 0f) return;
 
             float rateMult = IsBerserk ? 0.45f : 0.65f;
