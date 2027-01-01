@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace HirtAvcisi
 {
@@ -8,6 +8,10 @@ namespace HirtAvcisi
         public GameObject runnerPrefab;
         public GameObject bossPrefab;
         public GameObject goldCoinPrefab;
+
+        // Acik dunyada dusmanlar oyuncunun etrafinda dogar.
+        [HideInInspector] public Transform spawnCenter;
+        [HideInInspector] public float spawnLimit = 23f;
 
         public int CurrentWave { get; private set; } = 1;
         public int EnemiesRemainingInWave { get; private set; }
@@ -107,6 +111,14 @@ namespace HirtAvcisi
             float angle = Random.Range(0f, Mathf.PI * 2f);
             float radius = 21f;
             Vector3 spawnPos = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+
+            if (spawnCenter != null)
+            {
+                spawnPos += new Vector3(spawnCenter.position.x, 0f, spawnCenter.position.z);
+                // Sinirin disina tasarsa ters tarafa al
+                if (Mathf.Abs(spawnPos.x) > spawnLimit) spawnPos.x = 2f * spawnCenter.position.x - spawnPos.x;
+                if (Mathf.Abs(spawnPos.z) > spawnLimit) spawnPos.z = 2f * spawnCenter.position.z - spawnPos.z;
+            }
 
             GameObject go = Instantiate(prefab, spawnPos, Quaternion.identity);
             EnemyController enemy = go.GetComponent<EnemyController>();

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -45,6 +45,9 @@ namespace HirtAvcisi.Editor
             lightGo.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
 
             BuildArena();
+            GameObject arenaMap = GameObject.Find("Arena");
+            GameObject streetMap = BuildStreet();
+            GameObject worldMap = BuildWorld();
 
             // Player (First-Person Hırt Savar)
             GameObject playerGo = new GameObject("Player");
@@ -94,6 +97,15 @@ namespace HirtAvcisi.Editor
 
             BuildPlayStoreUI(gm);
 
+            MapSwitcher maps = sysGo.AddComponent<MapSwitcher>();
+            maps.arena = arenaMap;
+            maps.street = streetMap;
+            maps.world = worldMap;
+            maps.buildings = worldMap.transform.Find("Buildings");
+            maps.player = playerCtrl;
+            maps.spawner = spawner;
+            maps.button = CreateButton(gm.startButton.transform.parent, "BtnMap", "HARİTA: ARENA", new Vector2(0, -194), new Vector2(340, 36), new Color(0.45f, 0.30f, 0.65f), out maps.label);
+
             string scenePath = "Assets/Scenes/MainArena.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
@@ -139,9 +151,18 @@ namespace HirtAvcisi.Editor
             return go;
         }
 
+        // Bos bir kok obje: oyun kodu bunu dondurur, modelin import acisi child'da korunur.
+        private static GameObject CreateUprightRoot(string name, string fbxPath)
+        {
+            GameObject root = new GameObject(name);
+            GameObject model = InstantiateModel(name + "Model", fbxPath);
+            model.transform.SetParent(root.transform, false);
+            return root;
+        }
+
         private static GameObject CreateAllyPrefab()
         {
-            GameObject go = InstantiateModel("HirtSavarAlly", "Assets/Models/HirtSavar.fbx");
+            GameObject go = CreateUprightRoot("HirtSavarAlly", "Assets/Models/HirtSavar.fbx");
             GameObject saw = InstantiateModel("Testere", "Assets/Models/Testere.fbx");
             saw.transform.SetParent(go.transform, false);
             saw.transform.localPosition = new Vector3(0.40f, 1.0f, 0.55f);
@@ -187,7 +208,7 @@ namespace HirtAvcisi.Editor
 
         private static GameObject CreateEnemyPrefab(string name, string fbxPath, EnemyType type, float radius, float height, float scale)
         {
-            GameObject go = InstantiateModel(name, fbxPath);
+            GameObject go = CreateUprightRoot(name, fbxPath);
             go.transform.localScale = new Vector3(scale, scale, scale);
 
             GameObject knife = InstantiateModel("Bicak", "Assets/Models/Bicak.fbx");
@@ -287,6 +308,150 @@ namespace HirtAvcisi.Editor
                 bc.center = new Vector3(0f, 0.6f, 0f);
                 bc.size = new Vector3(1.2f, 1.2f, 1.2f);
             }
+        }
+
+        // Mahalle sokagi: oynanis alani arena ile ayni (50x50), evler dusman dogma cemberinin disinda.
+        private static GameObject BuildStreet()
+        {
+            Transform root = new GameObject("Street").transform;
+            Material asphalt = Mat("Asphalt", new Color(0.16f, 0.16f, 0.17f));
+            Material sidewalk = Mat("Sidewalk", new Color(0.48f, 0.46f, 0.43f));
+            Material line = Mat("RoadLine", new Color(0.9f, 0.85f, 0.4f));
+            Material dark = Mat("DarkGlass", new Color(0.08f, 0.12f, 0.18f));
+            Material[] paint = {
+                Mat("HouseRed", new Color(0.62f, 0.28f, 0.22f)),
+                Mat("HouseYellow", new Color(0.78f, 0.62f, 0.30f)),
+                Mat("HouseBlue", new Color(0.28f, 0.44f, 0.60f)),
+                Mat("HouseGreen", new Color(0.35f, 0.52f, 0.36f))
+            };
+
+            Box(root, new Vector3(0f, -0.5f, 0f), new Vector3(62f, 1f, 62f), asphalt);
+            foreach (float x in new[] { -17f, 17f })
+                Box(root, new Vector3(x, 0.005f, 0f), new Vector3(16f, 0.01f, 50f), sidewalk);
+            for (int z = -21; z <= 21; z += 6)
+                Box(root, new Vector3(0f, 0.01f, z), new Vector3(0.3f, 0.01f, 3f), line);
+
+            // Dort kenarda apartmanlar
+            for (int side = 0; side < 4; side++)
+            {
+                Transform row = new GameObject("Row_" + side).transform;
+                row.SetParent(root, false);
+                for (int i = 0; i < 6; i++)
+                {
+                    float h = 5f + (i * 7 + side * 3) % 5;
+                    float x = -22.5f + i * 9f;
+                    Box(row, new Vector3(x, h * 0.5f, 28f), new Vector3(8.6f, h, 5f), paint[(i + side) % 4]);
+                    Box(row, new Vector3(x, 1.1f, 25.45f), new Vector3(1.4f, 2.2f, 0.1f), dark);
+                    for (float y = 3.4f; y < h - 0.5f; y += 2f)
+                    {
+                        Box(row, new Vector3(x - 2.2f, y, 25.45f), new Vector3(1.6f, 1.1f, 0.1f), dark);
+                        Box(row, new Vector3(x + 2.2f, y, 25.45f), new Vector3(1.6f, 1.1f, 0.1f), dark);
+                    }
+                }
+                row.rotation = Quaternion.Euler(0f, side * 90f, 0f);
+            }
+
+            // Park etmis arabalar
+            Vector3[] cars = { new Vector3(-7.5f, 0f, 10f), new Vector3(7.5f, 0f, 3f), new Vector3(-7.5f, 0f, -9f), new Vector3(7.5f, 0f, -14f) };
+            for (int i = 0; i < cars.Length; i++)
+            {
+                Box(root, cars[i] + Vector3.up * 0.65f, new Vector3(2f, 0.7f, 4.2f), paint[i]);
+                Box(root, cars[i] + Vector3.up * 1.3f, new Vector3(1.8f, 0.6f, 2.2f), dark);
+                foreach (float wx in new[] { -1f, 1f })
+                    foreach (float wz in new[] { -1.4f, 1.4f })
+                        Box(root, cars[i] + new Vector3(wx, 0.35f, wz), new Vector3(0.25f, 0.7f, 0.7f), dark);
+            }
+
+            foreach (float x in new[] { -10f, 10f })
+                foreach (float z in new[] { -18f, 0f, 18f })
+                {
+                    GameObject lamp = InstantiateModel("Lamp", "Assets/Models/StreetLamp.fbx");
+                    lamp.transform.SetParent(root, false);
+                    lamp.transform.localPosition = new Vector3(x, 0f, z);
+                }
+
+            root.gameObject.SetActive(false);
+            return root.gameObject;
+        }
+
+        // Acik dunya: 200x200 sehir, 40 m'de bir yol. Orta blok meydan.
+        private static GameObject BuildWorld()
+        {
+            Transform root = new GameObject("World").transform;
+            Transform buildings = new GameObject("Buildings").transform;
+            buildings.SetParent(root, false);
+
+            Material road = Mat("WorldRoad", new Color(0.15f, 0.15f, 0.16f));
+            Material ground = Mat("WorldGround", new Color(0.46f, 0.44f, 0.41f));
+            Material grass = Mat("Grass", new Color(0.27f, 0.45f, 0.22f));
+            Material trunk = Mat("Trunk", new Color(0.35f, 0.23f, 0.14f));
+            Material glass = Mat("WorldGlass", new Color(0.08f, 0.12f, 0.18f));
+            Material[] paint = {
+                Mat("BlockRed", new Color(0.62f, 0.28f, 0.22f)),
+                Mat("BlockYellow", new Color(0.78f, 0.62f, 0.30f)),
+                Mat("BlockBlue", new Color(0.28f, 0.44f, 0.60f)),
+                Mat("BlockGray", new Color(0.55f, 0.55f, 0.58f))
+            };
+
+            Box(root, new Vector3(0f, -0.5f, 0f), new Vector3(204f, 1f, 204f), road);
+
+            for (int bx = -2; bx <= 2; bx++)
+                for (int bz = -2; bz <= 2; bz++)
+                {
+                    Vector3 c = new Vector3(bx * 40f, 0f, bz * 40f);
+                    bool park = (bx == 0 && bz == 0) || (bx + bz * 2 + 10) % 5 == 0;
+                    Box(root, c + Vector3.up * 0.005f, new Vector3(32f, 0.01f, 32f), park ? grass : ground);
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector3 p = c + new Vector3(i % 2 == 0 ? -9f : 9f, 0f, i < 2 ? -9f : 9f);
+                        if (park)
+                        {
+                            Box(root, p + Vector3.up * 1.2f, new Vector3(0.6f, 2.4f, 0.6f), trunk);
+                            Box(root, p + Vector3.up * 3.5f, new Vector3(3f, 2.4f, 3f), grass);
+                            continue;
+                        }
+                        float h = 6f + Mathf.Abs(bx * 7 + bz * 5 + i * 3) % 11;
+                        Box(buildings, p + Vector3.up * (h * 0.5f), new Vector3(10f, h, 10f), paint[Mathf.Abs(bx + bz + i) % 4]);
+                        for (float y = 2.5f; y < h - 1f; y += 3f)
+                            Box(root, p + Vector3.up * y, new Vector3(10.1f, 1.1f, 10.1f), glass);
+                    }
+                }
+
+            foreach (float x in new[] { -60f, -20f, 20f, 60f })
+                foreach (float z in new[] { -60f, -20f, 20f, 60f })
+                {
+                    GameObject lamp = InstantiateModel("Lamp", "Assets/Models/StreetLamp.fbx");
+                    lamp.transform.SetParent(root, false);
+                    lamp.transform.localPosition = new Vector3(x + 4.5f, 0f, z + 4.5f);
+                }
+
+            // Sehrin siniri
+            foreach (float e in new[] { -101f, 101f })
+            {
+                Box(root, new Vector3(e, 1.5f, 0f), new Vector3(2f, 3f, 204f), ground);
+                Box(root, new Vector3(0f, 1.5f, e), new Vector3(204f, 3f, 2f), ground);
+            }
+
+            root.gameObject.SetActive(false);
+            return root.gameObject;
+        }
+
+        private static Material Mat(string name, Color color)
+        {
+            var m = new Material(Shader.Find("Standard"));
+            m.color = color;
+            AssetDatabase.CreateAsset(m, $"Assets/Prefabs/{name}Mat.mat");
+            return m;
+        }
+
+        private static void Box(Transform parent, Vector3 pos, Vector3 size, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         private static void BuildPlayStoreUI(GameManager gm)
